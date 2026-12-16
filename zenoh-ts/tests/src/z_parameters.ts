@@ -244,6 +244,44 @@ Deno.test("Selector - Complete", () => {
   assertEquals(complex.parameters().get("p2"), "x=y");
   assertEquals(complex.parameters().get("p3"), "");
   assert(complex.keyExpr() instanceof KeyExpr);
+
+  // Test constructor with "keyexpr?params", Selector, and [KeyExpr, Parameters]
+  const fromStr = new Selector("demo/example?p1=v1;p2=v2");
+  assertEquals(fromStr.keyExpr().toString(), "demo/example");
+  assertEquals(fromStr.parameters().get("p1"), "v1");
+  assertEquals(fromStr.parameters().get("p2"), "v2");
+  assertEquals(new Selector(new String("demo/example?p1=v1")).parameters().get("p1"), "v1");
+  assert(new Selector("demo/example?").parameters().isEmpty());
+  assertEquals(new Selector(fromStr).toString(), "demo/example?p1=v1;p2=v2");
+  assertEquals(
+    new Selector([new KeyExpr("demo/example"), new Parameters("p1=v1")]).toString(),
+    "demo/example?p1=v1"
+  );
+
+  // Test constructor throws when both first argument has parameters and second argument is provided
+  let threwForString = false;
+  try {
+    new Selector("demo/example?p1=v1", "p2=v2");
+  } catch {
+    threwForString = true;
+  }
+  assert(threwForString);
+
+  let threwForSelector = false;
+  try {
+    new Selector(fromStr, "p2=v2");
+  } catch {
+    threwForSelector = true;
+  }
+  assert(threwForSelector);
+
+  let threwForTuple = false;
+  try {
+    new Selector([new KeyExpr("demo/example"), new Parameters("p1=v1")], "p2=v2");
+  } catch {
+    threwForTuple = true;
+  }
+  assert(threwForTuple);
 });
 
 Deno.test("Query - toString", async () => {
