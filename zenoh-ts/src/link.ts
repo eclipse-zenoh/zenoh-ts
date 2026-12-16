@@ -46,6 +46,7 @@ export class RemoteLink {
         await sleep(100);
         wait += 100;
         if (wait > (retryTimeoutMs)) {
+          ws.onclose = null;
           ws.close();
           retryTimeoutMs *= 2;
           break;
@@ -56,6 +57,7 @@ export class RemoteLink {
         console.warn("Connected to", websocketEndpoint);
         return new RemoteLink(ws);
       } else {
+        ws.onclose = null;
         ws.close();
         retries++;
         ws = new WebSocket(websocketEndpoint);
@@ -91,6 +93,8 @@ export class RemoteLink {
 
   async close() {
     this.ws.onmessage = null;
+    this.ws.onclose = null;
+    this.ws.onerror = null;
 
     // If already closed or closing, just return
     if (this.ws.readyState === WebSocket.CLOSED || this.ws.readyState === WebSocket.CLOSING) {
