@@ -29,4 +29,8 @@ Deno.test("Encoding - Basic", () => {
     assertEquals(Encoding.fromString("zenoh/bytes;foobar").toString(), "zenoh/bytes;foobar");
     assertEquals(Encoding.fromString("custom/encoding").toString(), "custom/encoding");
     assertEquals(Encoding.fromString("custom/encoding;foobar"), Encoding.fromString("custom/encoding").withSchema("foobar"));
+    assertEquals(Encoding.fromString("custom/encoding;foo").withSchema("bar").toString(), "custom/encoding;bar");
+    assertEquals(Encoding.fromString("custom/encoding;foo;bar").withSchema("baz").toString(), "custom/encoding;baz");
+    assertEquals(Encoding.TEXT_PLAIN.withSchema("s1").withSchema("s2").toString(), "text/plain;s2");
+    assertEquals(Encoding.from("custom/encoding;foobar").toIdSchema(), [65535, "custom/encoding;foobar"]);
 });
