@@ -598,32 +598,53 @@ export class Selector {
     static from(selector: IntoSelector): Selector {
         if (selector instanceof Selector) {
             return selector;
-        } else if (selector instanceof KeyExpr) {
-            return new Selector(selector, undefined);
-        } else if (Array.isArray(selector)) {
-            return new Selector(selector[0], selector[1]);
-        } else {
-            let splitIndex = selector.indexOf("?")
-            if (splitIndex == -1) {
-                return new Selector(new KeyExpr(selector));
-            } else {
-                let keyExpr = selector.substring(0, splitIndex);
-                let parameters = selector.substring(splitIndex + 1);
-                return new Selector(new KeyExpr(keyExpr), new Parameters(parameters));
-            }
         }
+        return new Selector(selector);
     }
 
     /**
-     * New Function to create a selector from Selector / KeyExpr and Parameters
-     * @returns Selector
+     * Creates a Selector from a KeyExpr, Selector, `[KeyExpr, Parameters]` tuple,
+     * or a string in `"keyexpr"` or `"keyexpr?params"` format.
+     *
+     * If `selector` is a string containing `?params`, it is parsed into the key
+     * expression and parameters. If `selector` already contains non-empty
+     * parameters (via `Selector`, `[KeyExpr, Parameters]`, or `"keyexpr?params"`)
+     * and `parameters` is also provided, an error is thrown.
+     *
+     * @param {IntoKeyExpr | IntoSelector} selector - Key expression, Selector, tuple, or `"keyexpr?params"` string
+     * @param {IntoParameters=} parameters - Optional parameters when `selector` does not already carry parameters
      */
-    constructor(keyexpr: IntoKeyExpr, parameters?: IntoParameters) {
-        this.keyExpr_ = new KeyExpr(keyexpr);
-        if (parameters == undefined) {
-            this.parameters_ = new Parameters("")
+    constructor(selector: IntoKeyExpr | IntoSelector, parameters?: IntoParameters) {
+        if (selector instanceof Selector) {
+            if (!selector.parameters().isEmpty() && parameters !== undefined) {
+                throw new Error("Selector already contains parameters; cannot pass both selector parameters and second parameters argument");
+            }
+            this.keyExpr_ = selector.keyExpr();
+            this.parameters_ = parameters !== undefined ? new Parameters(parameters) : selector.parameters();
+        } else if (selector instanceof KeyExpr) {
+            this.keyExpr_ = selector;
+            this.parameters_ = parameters !== undefined ? new Parameters(parameters) : new Parameters("");
+        } else if (Array.isArray(selector)) {
+            if (!selector[1].isEmpty() && parameters !== undefined) {
+                throw new Error("Selector tuple already contains parameters; cannot pass both tuple parameters and second parameters argument");
+            }
+            this.keyExpr_ = selector[0];
+            this.parameters_ = parameters !== undefined ? new Parameters(parameters) : selector[1];
         } else {
-            this.parameters_ = new Parameters(parameters);
+            const str = selector.toString();
+            const splitIndex = str.indexOf("?");
+            if (splitIndex !== -1) {
+                const keyExprStr = str.substring(0, splitIndex);
+                const paramsStr = str.substring(splitIndex + 1);
+                if (paramsStr.length > 0 && parameters !== undefined) {
+                    throw new Error("Selector string already contains parameters; cannot pass both inline parameters and second parameters argument");
+                }
+                this.keyExpr_ = new KeyExpr(keyExprStr);
+                this.parameters_ = parameters !== undefined ? new Parameters(parameters) : new Parameters(paramsStr);
+            } else {
+                this.keyExpr_ = new KeyExpr(str);
+                this.parameters_ = parameters !== undefined ? new Parameters(parameters) : new Parameters("");
+            }
         }
     }
 
