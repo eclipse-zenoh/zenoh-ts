@@ -490,7 +490,12 @@ async fn run_websocket_server(
     let mut opt_tls_acceptor: Option<TlsAcceptor> = None;
 
     if let Some((certs, key)) = opt_certs {
-        let config = rustls::ServerConfig::builder()
+        let provider = rustls::crypto::CryptoProvider::get_default()
+            .cloned()
+            .expect("No default rustls CryptoProvider installed");
+        let config = rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("Could not configure TLS protocol versions")
             .with_no_client_auth()
             .with_single_cert(certs, key)
             .map_err(|err| io::Error::new(io::ErrorKind::InvalidInput, err))
