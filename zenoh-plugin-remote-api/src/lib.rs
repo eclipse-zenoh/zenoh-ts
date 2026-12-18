@@ -26,9 +26,10 @@ use std::{
     net::SocketAddr,
     path::Path,
     sync::{Arc, Mutex},
+    time::Duration,
 };
 
-use futures::{future, pin_mut, SinkExt, StreamExt, TryStreamExt};
+use futures::{SinkExt, StreamExt};
 use interface::{InRemoteMessage, OutRemoteMessage, SequenceId};
 use remote_state::RemoteState;
 use rustls_pemfile::{certs, private_key};
@@ -543,19 +544,6 @@ async fn run_websocket_server(
                 }
             };
 
-            let (ws_tx, ws_rx) = ws_stream.split();
-
-            let ch_rx_stream = ws_ch_rx
-                .into_stream()
-                .map(|(out_msg, sequence_id)| {
-                    tracing::trace!("<< Send: {:?} (seq={:?})", out_msg.id(), sequence_id);
-                    Ok::<_, Box<tokio_tungstenite::tungstenite::Error>>(Message::Binary(
-                        out_msg.to_wire(sequence_id),
-                    ))
-                })
-                .forward(ws_tx.sink_map_err(Box::new));
-
-            // send confirmation that session was successfully opened
             let admin_client =
                 Arc::new(Mutex::new(AdminSpaceClient::new(id.to_string(), sock_addr)));
             state_map2
@@ -565,22 +553,18 @@ async fn run_websocket_server(
 
             let mut remote_state = RemoteState::new(ws_ch_tx.clone(), admin_client, session);
 
-            //  Incoming message from Websocket
-            let incoming_ws = tokio::task::spawn(async move {
-                let mut non_close_messages = ws_rx.try_filter(|msg| future::ready(!msg.is_close()));
+            run_ws_io_loop(
+                ws_stream,
+                &ws_ch_tx,
+                ws_ch_rx,
+                WS_PING_INTERVAL,
+                WS_PONG_TIMEOUT,
+                WS_SEND_TIMEOUT,
+                &mut remote_state,
+            )
+            .await;
 
-                while let Ok(Some(msg)) = non_close_messages.try_next().await {
-                    if let Some(response) = handle_message(msg, &mut remote_state).await {
-                        if let Err(err) = ws_ch_tx.send(response) {
-                            tracing::error!("WS Send Error: {err:?}");
-                        };
-                    };
-                }
-                remote_state.clear().await;
-            });
-
-            pin_mut!(ch_rx_stream, incoming_ws);
-            future::select(ch_rx_stream, incoming_ws).await;
+            remote_state.clear().await;
 
             // cleanup state
             state_map2.write().await.remove(&id.to_string());
@@ -589,6 +573,117 @@ async fn run_websocket_server(
         };
 
         spawn_future(new_websocket);
+    }
+}
+
+const WS_PING_INTERVAL: Duration = Duration::from_secs(15);
+const WS_PONG_TIMEOUT: Duration = Duration::from_secs(30);
+const WS_SEND_TIMEOUT: Duration = Duration::from_secs(10);
+
+trait WsMessageHandler {
+    fn handle<'a>(
+        &'a mut self,
+        msg: Message,
+    ) -> impl Future<Output = Option<(OutRemoteMessage, Option<SequenceId>)>> + Send + 'a;
+}
+
+impl WsMessageHandler for RemoteState {
+    fn handle<'a>(
+        &'a mut self,
+        msg: Message,
+    ) -> impl Future<Output = Option<(OutRemoteMessage, Option<SequenceId>)>> + Send + 'a {
+        handle_message(msg, self)
+    }
+}
+
+async fn run_ws_io_loop<S, H>(
+    ws_stream: S,
+    ws_ch_tx: &flume::Sender<(OutRemoteMessage, Option<SequenceId>)>,
+    ws_ch_rx: flume::Receiver<(OutRemoteMessage, Option<SequenceId>)>,
+    ping_interval: Duration,
+    pong_timeout: Duration,
+    send_timeout: Duration,
+    handler: &mut H,
+) where
+    S: futures::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>>
+        + futures::Sink<Message, Error = tokio_tungstenite::tungstenite::Error>
+        + Unpin,
+    H: WsMessageHandler,
+{
+    let (mut ws_tx, mut ws_rx) = ws_stream.split();
+    let mut ping_ticker = tokio::time::interval(ping_interval);
+    ping_ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    ping_ticker.tick().await;
+    let mut last_activity = tokio::time::Instant::now();
+
+    loop {
+        select! {
+            out = ws_ch_rx.recv_async() => {
+                match out {
+                    Ok((out_msg, sequence_id)) => {
+                        tracing::trace!("<< Send: {:?} (seq={:?})", out_msg.id(), sequence_id);
+                        let frame = Message::Binary(out_msg.to_wire(sequence_id));
+                        match tokio::time::timeout(send_timeout, ws_tx.send(frame)).await {
+                            Ok(Ok(())) => {}
+                            Ok(Err(err)) => {
+                                tracing::debug!("WS write error: {err}");
+                                break;
+                            }
+                            Err(_) => {
+                                tracing::warn!("WS write timed out after {:?}", send_timeout);
+                                break;
+                            }
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+            incoming = ws_rx.next() => {
+                match incoming {
+                    Some(Ok(msg)) => {
+                        last_activity = tokio::time::Instant::now();
+                        match msg {
+                            Message::Close(_) => break,
+                            Message::Pong(_) => {}
+                            Message::Ping(payload) => {
+                                if !matches!(
+                                    tokio::time::timeout(send_timeout, ws_tx.send(Message::Pong(payload))).await,
+                                    Ok(Ok(()))
+                                ) {
+                                    break;
+                                }
+                            }
+                            other => {
+                                if let Some(response) = handler.handle(other).await {
+                                    if let Err(err) = ws_ch_tx.send(response) {
+                                        tracing::error!("WS Send Error: {err:?}");
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Some(Err(err)) => {
+                        tracing::debug!("WS read error: {err}");
+                        break;
+                    }
+                    None => break,
+                }
+            }
+            _ = ping_ticker.tick() => {
+                if last_activity.elapsed() >= pong_timeout {
+                    tracing::warn!("WebSocket client unresponsive for {:?}, closing", pong_timeout);
+                    break;
+                }
+                if !matches!(
+                    tokio::time::timeout(send_timeout, ws_tx.send(Message::Ping(Default::default()))).await,
+                    Ok(Ok(()))
+                ) {
+                    tracing::warn!("WebSocket ping failed or timed out, closing");
+                    break;
+                }
+            }
+        }
     }
 }
 
@@ -659,5 +754,106 @@ async fn handle_message(
             tracing::error!("RemoteAPI: message format is not `Binary`");
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct NoopHandler;
+
+    impl WsMessageHandler for NoopHandler {
+        async fn handle(
+            &mut self,
+            _msg: Message,
+        ) -> Option<(OutRemoteMessage, Option<SequenceId>)> {
+            None
+        }
+    }
+
+    #[tokio::test]
+    async fn test_ws_io_loop_closes_on_unresponsive_peer() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server_handle = tokio::spawn(async move {
+            let (tcp_stream, _) = listener.accept().await.unwrap();
+            let ws_stream = tokio_tungstenite::accept_async(tcp_stream).await.unwrap();
+            let (ws_ch_tx, ws_ch_rx) = flume::unbounded();
+            let tx_clone = ws_ch_tx.clone();
+            let mut handler = NoopHandler;
+            run_ws_io_loop(
+                ws_stream,
+                &ws_ch_tx,
+                ws_ch_rx,
+                Duration::from_millis(30),
+                Duration::from_millis(120),
+                Duration::from_millis(50),
+                &mut handler,
+            )
+            .await;
+            tx_clone
+        });
+
+        // Connect and then stop polling/reading from the client side to simulate a silent drop.
+        let (client_ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}"))
+            .await
+            .unwrap();
+
+        let tx_after_close = tokio::time::timeout(Duration::from_secs(2), server_handle)
+            .await
+            .expect("server loop did not terminate on unresponsive peer")
+            .unwrap();
+
+        // Receiver must be dropped when the loop exits, preventing unbounded buffering.
+        let dummy_msg = OutRemoteMessage::Ok(interface::Ok {
+            content_id: interface::InRemoteMessageId::Ping,
+        });
+        assert!(tx_after_close.send((dummy_msg, None)).is_err());
+        drop(client_ws);
+    }
+
+    #[tokio::test]
+    async fn test_ws_io_loop_stays_alive_when_pong_received() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server_handle = tokio::spawn(async move {
+            let (tcp_stream, _) = listener.accept().await.unwrap();
+            let ws_stream = tokio_tungstenite::accept_async(tcp_stream).await.unwrap();
+            let (ws_ch_tx, ws_ch_rx) = flume::unbounded();
+            let mut handler = NoopHandler;
+            run_ws_io_loop(
+                ws_stream,
+                &ws_ch_tx,
+                ws_ch_rx,
+                Duration::from_millis(30),
+                Duration::from_millis(120),
+                Duration::from_millis(50),
+                &mut handler,
+            )
+            .await;
+        });
+
+        let (mut client_ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}"))
+            .await
+            .unwrap();
+
+        // Poll client stream for 250ms (> 120ms pong_timeout) so tungstenite answers Pings with Pongs.
+        let deadline = tokio::time::Instant::now() + Duration::from_millis(250);
+        while tokio::time::Instant::now() < deadline {
+            let _ = tokio::time::timeout(Duration::from_millis(20), client_ws.next()).await;
+        }
+        assert!(
+            !server_handle.is_finished(),
+            "server loop closed an active client that responded to pings"
+        );
+
+        let _ = client_ws.close(None).await;
+        tokio::time::timeout(Duration::from_secs(2), server_handle)
+            .await
+            .expect("server loop did not exit on client close")
+            .unwrap();
     }
 }
