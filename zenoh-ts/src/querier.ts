@@ -23,12 +23,12 @@ import { CancellationToken } from "./cancellation_token.js";
 
 /**
  * Options for a Querier Get operation 
- * @prop {IntoParameters=} parameters - Optional query parameters
- * @prop {IntoEncoding=} encoding - Encoding type of payload 
- * @prop {IntoZBytes=} payload - Payload associated with the query
- * @prop {IntoZBytes=} attachment - Additional Data sent with the query
- * @prop {Handler<Reply>=} handler - A reply handler
- * @prop {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
+ * @property {IntoParameters=} parameters - Optional query parameters
+ * @property {IntoEncoding=} encoding - Encoding type of payload 
+ * @property {IntoZBytes=} payload - Payload associated with the query
+ * @property {IntoZBytes=} attachment - Additional Data sent with the query
+ * @property {Handler<Reply>=} handler - A reply handler
+ * @property {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
 */
 export interface QuerierGetOptions {
     parameters?: IntoParameters,

@@ -90,12 +90,12 @@ export class Queryable {
 
 /**
  * Options for a Query.Reply operation
- * @prop {IntoEncoding=} encoding - Encoding type of reply payload
- * @prop {CongestionControl=} congestionControl - congestionControl applied when routing the reply
- * @prop {Priority=} priority - priority of the reply
- * @prop {boolean=} express  - Express: if set to `true`, this reply will not be batched. This usually has a positive impact on latency but negative impact on throughput. 
- * @prop {Timestamp=} timestamp - Timestamp of the reply
- * @prop {IntoZBytes=} attachment - Additional Data sent with the reply
+ * @property {IntoEncoding=} encoding - Encoding type of reply payload
+ * @property {CongestionControl=} congestionControl - congestionControl applied when routing the reply
+ * @property {Priority=} priority - priority of the reply
+ * @property {boolean=} express  - Express: if set to `true`, this reply will not be batched. This usually has a positive impact on latency but negative impact on throughput. 
+ * @property {Timestamp=} timestamp - Timestamp of the reply
+ * @property {IntoZBytes=} attachment - Additional Data sent with the reply
 */
 export interface ReplyOptions {
     encoding?: IntoEncoding,
@@ -110,7 +110,7 @@ export interface ReplyOptions {
 
 /**
  * Options for a Query.replyErr operation
- * @prop {IntoEncoding=} encoding - Encoding type of reply payload
+ * @property {IntoEncoding=} encoding - Encoding type of reply payload
  */
 export interface ReplyErrOptions {
     encoding?: Encoding,
@@ -118,11 +118,11 @@ export interface ReplyErrOptions {
 
 /**
  * Options for a Query.ReplyDel operation
- * @prop {CongestionControl=} congestionControl - congestion control applied when routing the reply
- * @prop {Priority=} priority - priority of the reply
- * @prop {boolean=} express  - Express:  if set to `true`, this reply will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Timestamp=} timestamp - Timestamp of the reply
- * @prop {IntoZBytes=} attachment - Additional Data sent with the reply
+ * @property {CongestionControl=} congestionControl - congestion control applied when routing the reply
+ * @property {Priority=} priority - priority of the reply
+ * @property {boolean=} express  - Express:  if set to `true`, this reply will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Timestamp=} timestamp - Timestamp of the reply
+ * @property {IntoZBytes=} attachment - Additional Data sent with the reply
  */
 export interface ReplyDelOptions {
     /** @deprecated Replies now inherit priority from the query. This field is ignored. */

@@ -37,7 +37,7 @@ export class MatchingStatus {
 
 /**
  * Options for a Matching listener
- * @prop {Handler<MatchingStatus=>} handler - Handler for this matching listener
+ * @property {Handler<MatchingStatus>=} handler - Handler for this matching listener
  */
 export interface MatchingListenerOptions {
     handler?: Handler<MatchingStatus>,

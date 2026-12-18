@@ -25,8 +25,8 @@ import { CancellationToken } from "./cancellation_token.js";
 
 /**
  * Options for a Liveliness Subscriber
- * @prop {boolean=} history - If true, subscriber will receive the state change notifications for liveliness tokens that were declared before its declaration
- * @prop {Handler<Sample>=} handler - Handler for this subscriber
+ * @property {boolean=} history - If true, subscriber will receive the state change notifications for liveliness tokens that were declared before its declaration
+ * @property {Handler<Sample>=} handler - Handler for this subscriber
  */
 interface LivelinessSubscriberOptions {
     history?: boolean,
@@ -35,9 +35,9 @@ interface LivelinessSubscriberOptions {
 
 /**
  * Options for a Liveliness Subscriber
- * @prop {TimeDuration=} timeout - This liveliness query timeout value
- * @prop {Handler<Sample>=} handler - Handler for this liveliness query
- * @prop {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
+ * @property {TimeDuration=} timeout - This liveliness query timeout value
+ * @property {Handler<Sample>=} handler - Handler for this liveliness query
+ * @property {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
  */
 interface LivelinessGetOptions {
     timeout?: TimeDuration,
@@ -106,7 +106,7 @@ export class Liveliness {
     }
 }
 
-/** A token whose liveliness is tied to the Zenoh [`Session`](Session).
+/** A token whose liveliness is tied to the Zenoh {@link Session}.
  *
  * A declared liveliness token will be seen as alive by any other Zenoh
  * application in the system that monitors it while the liveliness token
