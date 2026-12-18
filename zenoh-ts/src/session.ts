@@ -40,14 +40,14 @@ import { CancellationToken } from "./cancellation_token.js";
 export const DEFAULT_QUERY_TIMEOUT_MS = 10000;
 /**
  * Options for a Put operation 
- * @prop {Encoding=} encoding - Encoding type 
- * @prop {CongestionControl=} congestionControl - Congestion control applied when routing the data
- * @prop {Priority=} priority - Priority of the written data
- * @prop {boolean=} express  - Express: if set to `true`, this message will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Reliability=} reliability  - Reliability to apply to data transport,
- * @prop {Locality=} allowedDestination - Allowed destination for the data, 
- * @prop {IntoZBytes=} attachment - Additional Data to send with the request
- * @prop {Timestamp=} timestamp - Timestamp of the message
+ * @property {Encoding=} encoding - Encoding type 
+ * @property {CongestionControl=} congestionControl - Congestion control applied when routing the data
+ * @property {Priority=} priority - Priority of the written data
+ * @property {boolean=} express  - Express: if set to `true`, this message will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Reliability=} reliability  - Reliability to apply to data transport,
+ * @property {Locality=} allowedDestination - Allowed destination for the data, 
+ * @property {IntoZBytes=} attachment - Additional Data to send with the request
+ * @property {Timestamp=} timestamp - Timestamp of the message
 */
 
 export interface PutOptions {
@@ -63,13 +63,13 @@ export interface PutOptions {
 
 /**
  * Options for a Delete operation 
- * @prop {CongestionControl=} congestion_control - Congestion control applied when routing the data
- * @prop {Priority=} priority - Prriority of the written data
- * @prop {boolean=} express  - Express: if set to `true`, this message will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Reliability=} reliability  - Reliability to apply to data transport
- * @prop {Locality=} allowedDestination - Allowed destination for the data
- * @prop {IntoZBytes=} attachment - Additional Data sent with the request
- * @prop {Timestamp=} timestamp - Timestamp of the message
+ * @property {CongestionControl=} congestion_control - Congestion control applied when routing the data
+ * @property {Priority=} priority - Prriority of the written data
+ * @property {boolean=} express  - Express: if set to `true`, this message will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Reliability=} reliability  - Reliability to apply to data transport
+ * @property {Locality=} allowedDestination - Allowed destination for the data
+ * @property {IntoZBytes=} attachment - Additional Data sent with the request
+ * @property {Timestamp=} timestamp - Timestamp of the message
 */
 export interface DeleteOptions {
     congestionControl?: CongestionControl,
@@ -83,19 +83,19 @@ export interface DeleteOptions {
 
 /**
  * Options for a Get operation 
- * @prop {CongestionControl=} congestion_control - Congestion control applied when routing the data
- * @prop {Priority=} priority - Priority of the query
- * @prop {boolean=} express  - Express: if set to `true`, this query will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Locality=} allowedDestination - Allowed destination for the query 
- * @prop {IntoEncoding=} encoding - Encoding type of payload 
- * @prop {IntoZBytes=} payload - Payload associated with the query
- * @prop {IntoZBytes=} attachment - Additional Data sent with the query
- * @prop {TimeDuration=} timeout - Timeout value for a query
- * @prop {ConsolidationMode=} consolidation - Consolidation mode
- * @prop {QueryTarget=} target - Queryables this query should target
- * @prop {ReplyKeyExpr=} acceptReplies - Replies this query accepts
- * @prop {Handler<Reply>=} handler - A reply handler
- * @prop {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
+ * @property {CongestionControl=} congestion_control - Congestion control applied when routing the data
+ * @property {Priority=} priority - Priority of the query
+ * @property {boolean=} express  - Express: if set to `true`, this query will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Locality=} allowedDestination - Allowed destination for the query 
+ * @property {IntoEncoding=} encoding - Encoding type of payload 
+ * @property {IntoZBytes=} payload - Payload associated with the query
+ * @property {IntoZBytes=} attachment - Additional Data sent with the query
+ * @property {TimeDuration=} timeout - Timeout value for a query
+ * @property {ConsolidationMode=} consolidation - Consolidation mode
+ * @property {QueryTarget=} target - Queryables this query should target
+ * @property {ReplyKeyExpr=} acceptReplies - Replies this query accepts
+ * @property {Handler<Reply>=} handler - A reply handler
+ * @property {CancellationToken=} cancellationToken - Token to interrupt the query. Warning: This API has been marked as unstable: it works as advertised, but it may be changed in a future release.
 */
 export interface GetOptions {
     congestionControl?: CongestionControl,
@@ -115,9 +115,9 @@ export interface GetOptions {
 
 /**
  * Options for a Queryable
- * @prop {boolean?} complete - Queryable completness.
- * @prop {Locality=} allowedOrigin - Origin of queries, this queryable should reply to 
- * @prop {Handler<Query>=} handler - A query handler
+ * @property {boolean?} complete - Queryable completness.
+ * @property {Locality=} allowedOrigin - Origin of queries, this queryable should reply to 
+ * @property {Handler<Query>=} handler - A query handler
 */
 export interface QueryableOptions {
     complete?: boolean,
@@ -127,12 +127,12 @@ export interface QueryableOptions {
 
 /**
  * Options for a Publisher
- * @prop {Encoding=} encoding - Default publisher encoding, that will be applied if no encoding is specified when sending individual messages.
- * @prop {CongestionControl=} congestionControl - Congestion control to be applied to messages sent with this publisher
- * @prop {Priority=} priority - The Priority of messages sent with this publisher
- * @prop {boolean=} express - Express setting for messages sent with this publisher. If set to `true`, the messages will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Reliability=} reliability - Reliability of messages sent with this publisher
- * @prop {Locality=} allowedDestination - Allowed destination for the messages sent with this publisher
+ * @property {Encoding=} encoding - Default publisher encoding, that will be applied if no encoding is specified when sending individual messages.
+ * @property {CongestionControl=} congestionControl - Congestion control to be applied to messages sent with this publisher
+ * @property {Priority=} priority - The Priority of messages sent with this publisher
+ * @property {boolean=} express - Express setting for messages sent with this publisher. If set to `true`, the messages will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Reliability=} reliability - Reliability of messages sent with this publisher
+ * @property {Locality=} allowedDestination - Allowed destination for the messages sent with this publisher
  */
 export interface PublisherOptions {
     encoding?: IntoEncoding,
@@ -145,8 +145,8 @@ export interface PublisherOptions {
 
 /**
  * Options for a Subscriber
- * @prop {Locality=} allowedOrigin - Origin of messages this subscriber can receive
- * @prop {Handler<Sample=>} handler - Handler for this subscriber
+ * @property {Locality=} allowedOrigin - Origin of messages this subscriber can receive
+ * @property {Handler<Sample>=} handler - Handler for this subscriber
  */
 export interface SubscriberOptions {
     allowedOrigin?: Locality,
@@ -155,14 +155,14 @@ export interface SubscriberOptions {
 
 /**
  * Options for a Querier
- * @prop {CongestionControl=} congestion_control - Congestion control applied when routing this Querier queries
- * @prop {Priority=} priority - Priority of this Querier's queries
- * @prop {boolean=} express  - Express: If set to `true`, this query will not be batched. This usually has a positive impact on latency but negative impact on throughput.
- * @prop {Locality=} allowedDestination - Allowed destination for this Querier queries 
- * @prop {TimeDuration=} timeout - Timeout value for this Querier queries
- * @prop {QueryTarget=} target - Queryables this Querier queries should target
- * @prop {ConsolidationMode=} consolidation - Consolidation mode for this Querier queries
- * @prop {ReplyKeyExpr=} acceptReplies - Replies this Querier queries accept
+ * @property {CongestionControl=} congestion_control - Congestion control applied when routing this Querier queries
+ * @property {Priority=} priority - Priority of this Querier's queries
+ * @property {boolean=} express  - Express: If set to `true`, this query will not be batched. This usually has a positive impact on latency but negative impact on throughput.
+ * @property {Locality=} allowedDestination - Allowed destination for this Querier queries 
+ * @property {TimeDuration=} timeout - Timeout value for this Querier queries
+ * @property {QueryTarget=} target - Queryables this Querier queries should target
+ * @property {ConsolidationMode=} consolidation - Consolidation mode for this Querier queries
+ * @property {ReplyKeyExpr=} acceptReplies - Replies this Querier queries accept
  */
 export interface QuerierOptions {
     congestionControl?: CongestionControl,

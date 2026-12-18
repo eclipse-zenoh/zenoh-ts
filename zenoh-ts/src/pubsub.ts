@@ -198,7 +198,7 @@ export class Publisher {
     /**
      * 
      * executes delete on publisher
-     * @param {PublisherDeleteOptions=} deleteOptions:  Options associated with a publishers delete
+     * @param {PublisherDeleteOptions=} deleteOptions  Options associated with a publishers delete
      * @returns void
      */
     async delete(deleteOptions?: PublisherDeleteOptions) {
