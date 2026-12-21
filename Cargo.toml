@@ -25,7 +25,7 @@ json5 = "0.4"
 rustc_version = "0.4.0"
 tokio = { version = "1.45.1", features = ["rt", "macros", "time"] }
 tokio-tungstenite = "0.27.0"
-tokio-rustls = { version = "0.26.2", default-features = false }
+tokio-rustls = { version = "0.26.2", default-features = false, features = ["ring"] }
 futures-util = { version = "0.3.31", default-features = false }
 rustls-pemfile = "2.2.0"
 base64 = "0.22.1"

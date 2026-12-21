@@ -490,6 +490,8 @@ async fn run_websocket_server(
     let mut opt_tls_acceptor: Option<TlsAcceptor> = None;
 
     if let Some((certs, key)) = opt_certs {
+        #[allow(deprecated)] // rustls 0.23.49 deprecated ring::default_provider()
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let provider = rustls::crypto::CryptoProvider::get_default()
             .cloned()
             .expect("No default rustls CryptoProvider installed");
